@@ -348,6 +348,8 @@ const MEMBER_COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#ff2d55'
 
 let currentType='expense';
 let viewYear,viewMonth;
+let activeMemberId='household';
+let selectedTxMemberId='household';
 let editingMemberId=null;
 let selectedMemberColor=MEMBER_COLORS[0];
 let trendChart=null;
@@ -358,9 +360,6 @@ let isSyncing=false;
 let gasUrl=localStorage.getItem('budget_gas_url')||'';
 let transactions=JSON.parse(localStorage.getItem('budget_tx')||'[]');
 let members=JSON.parse(localStorage.getItem('budget_members')||'[]');
-
-let activeMemberId=localStorage.getItem('selected_member_id')||'household';
-let selectedTxMemberId=localStorage.getItem('selected_member_id')||'household';
 
 /* ══════════════════════════════════
    SETUP / GAS URL
@@ -511,7 +510,6 @@ function renderMemberBar(){
 function switchMember(id){
   activeMemberId=id;
   selectedTxMemberId=id==='household'?(members.length?members[0].id:'household'):id;
-  localStorage.setItem('selected_member_id',id);
   buildMemberOpts('d-member-opts',selectedTxMemberId);
   buildMemberOpts('m-member-opts',selectedTxMemberId);
   document.documentElement.style.setProperty('--accent',id==='household'?'var(--blue)':memberColor(id));
