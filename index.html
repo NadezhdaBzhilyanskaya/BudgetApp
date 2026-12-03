@@ -654,7 +654,6 @@ function render(){
     const maxExp=rows[0]?.exp||1;
     document.getElementById('mb-rows').innerHTML=rows.map(m=>`
       <div class="mb-row">
-        <div class="mb-avatar" style="background:${m.color}">${memberInitial(m.name)}</div>
         <div class="mb-name">${m.name}</div>
         <div class="mb-bar-bg"><div class="mb-bar" style="width:${(m.exp/maxExp*100).toFixed(1)}%;background:${m.color}"></div></div>
         <div class="mb-val">${fmt(m.exp)}</div>
