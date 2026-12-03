@@ -6,7 +6,7 @@
 <title>Budget Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <style>
-:root{color-scheme:light;--blue:#007aff;--green:#34c759;--red:#ff3b30;--bg:#f5f5f7;--card:#fff;--border:#e8e8e8;--muted:#888;--radius:12px;--accent:var(--blue);}
+:root{color-scheme:light;--blue:#007aff;--green:#34c759;--red:#ff3b30;--save:#5856d6;--bg:#f5f5f7;--card:#fff;--border:#e8e8e8;--muted:#888;--radius:12px;--accent:var(--blue);}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:#1d1d1f;font-size:15px;min-height:100dvh;overscroll-behavior:none;}
 
@@ -49,7 +49,9 @@ header h1{font-size:17px;font-weight:700;}
 .add-member-btn:hover{border-color:var(--blue);color:var(--blue);}
 
 /* ── Summary cards ── */
-.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 16px;}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 16px;}
+.card .sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.card.savings .amount{color:var(--save);}
 .card{background:var(--card);border-radius:var(--radius);padding:12px 14px;border:1px solid var(--border);}
 .card label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;}
 .card .amount{font-size:18px;font-weight:700;margin-top:3px;line-height:1.1;}
@@ -87,6 +89,7 @@ header h1{font-size:17px;font-weight:700;}
 .tx-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
 .tx-icon.income{background:#e8f9ed;}
 .tx-icon.expense{background:#fff0ef;}
+.tx-icon.savings{background:#efeefc;}
 .tx-info{flex:1;min-width:0;}
 .tx-desc{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .tx-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:5px;}
@@ -94,6 +97,7 @@ header h1{font-size:17px;font-weight:700;}
 .tx-amount{font-size:14px;font-weight:600;flex-shrink:0;}
 .tx-amount.income{color:var(--green);}
 .tx-amount.expense{color:var(--red);}
+.tx-amount.savings{color:var(--save);}
 .tx-del{background:none;border:none;cursor:pointer;color:#ccc;font-size:20px;padding:4px;line-height:1;flex-shrink:0;}
 .tx-del:active{color:var(--red);}
 .empty-state{text-align:center;padding:48px 16px;color:#aaa;font-size:14px;line-height:1.6;}
@@ -123,6 +127,11 @@ canvas{width:100%!important;}
 .type-toggle button{flex:1;border:none;padding:10px;font-size:14px;cursor:pointer;background:#fff;font-weight:500;}
 .type-toggle button.active-income{background:#e8f9ed;color:var(--green);font-weight:700;}
 .type-toggle button.active-expense{background:#fff0ef;color:var(--red);font-weight:700;}
+.type-toggle button.active-savings{background:#efeefc;color:var(--save);font-weight:700;}
+.save-dir{display:flex;gap:14px;font-size:13px;color:#444;align-items:center;}
+.save-dir label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+.save-dir input{width:auto!important;}
+.save-dir[hidden]{display:none!important;}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
 .form-row.single{grid-template-columns:1fr;}
 .form-label{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:4px;}
@@ -181,6 +190,7 @@ canvas{width:100%!important;}
   .tx-page-inner{padding:0 12px 90px;}
   .charts-page-inner{padding:0 12px 90px;}
   .card .amount{font-size:15px;}
+  .summary{grid-template-columns:repeat(2,1fr);}
   .member-breakdown{margin:0 12px 14px;}
 }
 </style>
@@ -231,6 +241,7 @@ canvas{width:100%!important;}
   <div class="card income"><label>Income</label><div class="amount" id="sum-income">$0</div></div>
   <div class="card expense"><label>Expenses</label><div class="amount" id="sum-expense">$0</div></div>
   <div class="card balance"><label>Balance</label><div class="amount" id="sum-balance">$0</div></div>
+  <div class="card savings"><label>Saved</label><div class="amount" id="sum-savings">$0</div><div class="sub" id="sum-savings-total">Total $0</div></div>
 </div>
 
 <!-- Household member breakdown -->
@@ -248,10 +259,15 @@ canvas{width:100%!important;}
           <div class="type-toggle" style="grid-column:span 2;margin-bottom:0;">
             <button id="d-btn-expense" class="active-expense" onclick="setType('expense','d')">− Expense</button>
             <button id="d-btn-income" onclick="setType('income','d')">+ Income</button>
+            <button id="d-btn-savings" onclick="setType('savings','d')">🐷 Savings</button>
           </div>
           <div class="member-select-row" id="d-member-opts" style="grid-column:span 2;"></div>
           <input type="number" id="d-inp-amount" placeholder="Amount" min="0" step="0.01">
           <select id="d-inp-cat"></select>
+          <div class="save-dir" id="d-save-dir" style="grid-column:span 2;" hidden>
+            <label><input type="radio" name="d-save-dir" value="deposit" checked> Deposit</label>
+            <label><input type="radio" name="d-save-dir" value="withdraw"> Withdraw</label>
+          </div>
           <div class="desc-row">
             <input type="text" id="d-inp-desc" placeholder="Description (optional)">
             <input type="date" id="d-inp-date">
@@ -272,6 +288,14 @@ canvas{width:100%!important;}
       <div class="panel">
         <div class="panel-header"><h2>Spending by Category</h2></div>
         <div class="cat-list" id="cat-breakdown"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2>Savings Growth</h2><span id="savings-growth-total" style="font-size:13px;font-weight:600;color:var(--save)"></span></div>
+        <div class="chart-wrap"><canvas id="savings-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2>Savings by Account</h2></div>
+        <div class="cat-list" id="savings-breakdown"></div>
       </div>
     </div>
   </div>
@@ -300,12 +324,17 @@ canvas{width:100%!important;}
   <div class="type-toggle">
     <button id="m-btn-expense" class="active-expense" onclick="setType('expense','m')">− Expense</button>
     <button id="m-btn-income" onclick="setType('income','m')">+ Income</button>
+    <button id="m-btn-savings" onclick="setType('savings','m')">🐷 Savings</button>
   </div>
   <div class="form-label">For</div>
   <div class="member-select-row" id="m-member-opts" style="margin-bottom:12px;"></div>
   <div class="form-row">
     <input type="number" id="m-inp-amount" placeholder="Amount" min="0" step="0.01" inputmode="decimal">
     <select id="m-inp-cat"></select>
+  </div>
+  <div class="save-dir" id="m-save-dir" style="margin-bottom:10px;" hidden>
+    <label><input type="radio" name="m-save-dir" value="deposit" checked> Deposit</label>
+    <label><input type="radio" name="m-save-dir" value="withdraw"> Withdraw</label>
   </div>
   <div class="form-row single">
     <input type="text" id="m-inp-desc" placeholder="Description (optional)">
@@ -343,8 +372,10 @@ canvas{width:100%!important;}
 <script>
 const EXPENSE_CATS=['Housing','Food', 'Essentials', 'Alcohol', 'Transport/Gas','Health','Credit Card','Entertainment','Utilities','Other'];
 const INCOME_CATS=['Salary','Freelance','Gift','Other'];
+const SAVINGS_CATS=['General','Vacation','Emergency Fund','Retirement','Investments'];
+const SAVINGS_COLORS=['#5856d6','#34c759','#007aff','#ff9500','#af52de','#5ac8fa','#ff2d55'];
 const CAT_COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ffcc00','#ff2d55','#f55bd1','#1d1df1','#39f530'];
-const CAT_EMOJI={'Housing':'🏠','Food':'🍔', 'Alcohol': '🍷', 'Transport/Gas':'🚗','Health':'💊','Credit Card':'💳','Entertainment':'🎬','Utilities':'💡','Essentials':'🛒','Other':'📌','Salary':'💼','Freelance':'💻','Gift':'🎁'};
+const CAT_EMOJI={'Housing':'🏠','Food':'🍔', 'Alcohol': '🍷', 'Transport/Gas':'🚗','Health':'💊','Credit Card':'💳','Entertainment':'🎬','Utilities':'💡','Essentials':'🛒','Other':'📌','Salary':'💼','Freelance':'💻','Gift':'🎁','Emergency Fund':'🛟','Retirement':'🏖️','Investments':'📈','Vacation':'✈️','General':'🐷'};
 const MEMBER_COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#ff2d55','#5ac8fa','#636366'];
 
 let currentType='expense';
@@ -352,6 +383,7 @@ let viewYear,viewMonth;
 let editingMemberId=null;
 let selectedMemberColor=MEMBER_COLORS[0];
 let trendChart=null;
+let savingsChart=null;
 let syncTimeout=null;
 let isSyncing=false;
 
@@ -470,14 +502,17 @@ function setType(t,prefix){
   ['d','m'].forEach(p=>{
     const exp=document.getElementById(`${p}-btn-expense`);
     const inc=document.getElementById(`${p}-btn-income`);
+    const sav=document.getElementById(`${p}-btn-savings`);
     if(!exp)return;
     exp.className=t==='expense'?'active-expense':'';
     inc.className=t==='income'?'active-income':'';
+    sav.className=t==='savings'?'active-savings':'';
+    document.getElementById(`${p}-save-dir`).hidden=t!=='savings';
   });
   updateCatSelects();
 }
 function updateCatSelects(){
-  const cats=currentType==='expense'?EXPENSE_CATS:INCOME_CATS;
+  const cats=currentType==='expense'?EXPENSE_CATS:currentType==='savings'?SAVINGS_CATS:INCOME_CATS;
   const opts=cats.map(c=>`<option>${c}</option>`).join('');
   ['d-inp-cat','m-inp-cat'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
 }
@@ -530,13 +565,14 @@ function changeMonth(d){
   if(viewMonth<0){viewMonth=11;viewYear--;}
   render();
 }
+// Dates are stored as 'YYYY-MM-DD'; compare as strings to avoid UTC/local timezone shifts.
+function txInMonth(t,y,m){return t.date&&t.date.slice(0,7)===`${y}-${String(m+1).padStart(2,'0')}`;}
+function forActiveMember(t){return activeMemberId==='household'||t.memberId===activeMemberId;}
+function localDateStr(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+// Signed savings amount: deposits positive, withdrawals negative
+function savAmt(t){return t.withdraw?-t.amount:t.amount;}
 function viewTxs(){
-  return transactions.filter(t=>{
-    const d=new Date(t.date);
-    const inMonth=d.getFullYear()===viewYear&&d.getMonth()===viewMonth;
-    if(!inMonth)return false;
-    return activeMemberId==='household'||t.memberId===activeMemberId;
-  });
+  return transactions.filter(t=>txInMonth(t,viewYear,viewMonth)&&forActiveMember(t));
 }
 function fmt(n){return'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 
@@ -546,7 +582,9 @@ function addTransaction(prefix){
   const desc=document.getElementById(`${prefix}-inp-desc`).value.trim();
   const date=document.getElementById(`${prefix}-inp-date`).value;
   if(!amount||amount<=0||!date)return;
-  transactions.push({id:Date.now(),type:currentType,amount,cat,desc,date,memberId:selectedTxMemberId});
+  const tx={id:Date.now(),type:currentType,amount,cat,desc,date,memberId:selectedTxMemberId};
+  if(currentType==='savings'&&document.querySelector(`input[name="${prefix}-save-dir"]:checked`)?.value==='withdraw')tx.withdraw=true;
+  transactions.push(tx);
   save();
   document.getElementById(`${prefix}-inp-amount`).value='';
   document.getElementById(`${prefix}-inp-desc`).value='';
@@ -634,7 +672,13 @@ function render(){
   const expense=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
   document.getElementById('sum-income').textContent=fmt(income);
   document.getElementById('sum-expense').textContent=fmt(expense);
-  const bal=income-expense;
+  const saved=txs.filter(t=>t.type==='savings').reduce((s,t)=>s+savAmt(t),0);
+  const savEl=document.getElementById('sum-savings');
+  savEl.textContent=(saved<0?'-':'')+fmt(saved);
+  savEl.style.color=saved<0?'var(--red)':'var(--save)';
+  document.getElementById('sum-savings-total').textContent='Total '+fmt(savingsBalanceThrough(viewYear,viewMonth));
+  // Money moved into savings is no longer available to spend
+  const bal=income-expense-saved;
   const balEl=document.getElementById('sum-balance');
   balEl.textContent=(bal<0?'-':'')+fmt(bal);
   balEl.style.color=bal<0?'var(--red)':'var(--blue)';
@@ -646,7 +690,7 @@ function render(){
   const breakdown=document.getElementById('member-breakdown');
   if(activeMemberId==='household'&&members.length>0){
     breakdown.classList.add('visible');
-    const allMonthExp=transactions.filter(t=>{const d=new Date(t.date);return d.getFullYear()===viewYear&&d.getMonth()===viewMonth&&t.type==='expense';});
+    const allMonthExp=transactions.filter(t=>txInMonth(t,viewYear,viewMonth)&&t.type==='expense');
     const rows=[{id:'household',name:'Household',color:'#636366'},...members].map(m=>{
       const mExp=allMonthExp.filter(t=>t.memberId===m.id||(m.id==='household'&&!members.find(mm=>mm.id===t.memberId))).reduce((s,t)=>s+t.amount,0);
       return{...m,exp:mExp};
@@ -680,7 +724,7 @@ function render(){
             ${t.cat} · ${new Date(t.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}
           </div>
         </div>
-        <div class="tx-amount ${t.type}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</div>
+        <div class="tx-amount ${t.type}">${t.type==='savings'?(t.withdraw?'−':'+')+fmt(t.amount)+(t.withdraw?' out':' saved'):(t.type==='income'?'+':'-')+fmt(t.amount)}</div>
         <button class="tx-del" onclick="deleteTransaction(${t.id})">×</button>
       </div>`;
     }).join('');
@@ -701,6 +745,55 @@ function render(){
     :'<div class="empty-state" style="padding:20px">No expenses yet</div>';
 
   renderTrend();
+  renderSavings();
+}
+
+// Cumulative savings balance (active member filter) as of end of month y/m
+function savingsBalanceThrough(y,m){
+  const end=`${y}-${String(m+1).padStart(2,'0')}-31`;
+  return transactions.filter(t=>t.type==='savings'&&forActiveMember(t)&&t.date<=end).reduce((s,t)=>s+savAmt(t),0);
+}
+
+function renderSavings(){
+  const SHORT=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const points=[];
+  for(let i=11;i>=0;i--){
+    let m=viewMonth-i,y=viewYear;
+    if(m<0){m+=12;y--;}
+    const net=transactions.filter(t=>t.type==='savings'&&forActiveMember(t)&&txInMonth(t,y,m)).reduce((s,t)=>s+savAmt(t),0);
+    points.push({label:SHORT[m]+(m===0||i===11?` '${String(y).slice(2)}`:''),net,balance:savingsBalanceThrough(y,m)});
+  }
+  const total=points[points.length-1].balance;
+  document.getElementById('savings-growth-total').textContent=(total<0?'-':'')+fmt(total);
+
+  const ctx=document.getElementById('savings-chart').getContext('2d');
+  if(savingsChart)savingsChart.destroy();
+  savingsChart=new Chart(ctx,{
+    data:{labels:points.map(p=>p.label),datasets:[
+      {type:'line',label:'Total saved',data:points.map(p=>p.balance),borderColor:'#5856d6',backgroundColor:'#5856d622',fill:true,tension:.3,pointRadius:3,borderWidth:2,order:1},
+      {type:'bar',label:'Monthly net',data:points.map(p=>p.net),backgroundColor:points.map(p=>p.net<0?'#ff3b3088':'#5856d655'),borderRadius:4,order:2}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{font:{size:11},boxWidth:12,padding:10}},
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw<0?'-':''}${fmt(c.raw)}`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:'#f0f0f0'},ticks:{font:{size:11},callback:v=>'$'+v.toLocaleString()}}}}
+  });
+
+  // Balance per savings account as of the viewed month
+  const end=`${viewYear}-${String(viewMonth+1).padStart(2,'0')}-31`;
+  const accTotals={};
+  transactions.filter(t=>t.type==='savings'&&forActiveMember(t)&&t.date<=end)
+    .forEach(t=>{accTotals[t.cat]=(accTotals[t.cat]||0)+savAmt(t);});
+  const sorted=Object.entries(accTotals).filter(([,v])=>Math.abs(v)>0.005).sort((a,b)=>b[1]-a[1]);
+  const maxVal=Math.max(...sorted.map(([,v])=>Math.abs(v)),1);
+  document.getElementById('savings-breakdown').innerHTML=sorted.length
+    ?sorted.map(([cat,val],i)=>`
+      <div class="cat-row">
+        <div class="cat-name">${CAT_EMOJI[cat]||''} ${cat}</div>
+        <div class="cat-bar-bg"><div class="cat-bar" style="width:${(Math.abs(val)/maxVal*100).toFixed(1)}%;background:${val<0?'var(--red)':SAVINGS_COLORS[i%SAVINGS_COLORS.length]}"></div></div>
+        <div class="cat-val">${val<0?'-':''}${fmt(val)}</div>
+      </div>`).join('')
+    :'<div class="empty-state" style="padding:20px">No savings yet — add one with 🐷 Savings</div>';
 }
 
 function renderTrend(){
@@ -709,11 +802,11 @@ function renderTrend(){
   for(let i=5;i>=0;i--){
     let m=viewMonth-i,y=viewYear;
     if(m<0){m+=12;y--;}
-    const txs=transactions.filter(t=>{
-      const d=new Date(t.date);
-      return d.getFullYear()===y&&d.getMonth()===m&&(activeMemberId==='household'||t.memberId===activeMemberId);
-    });
-    points.push({label:SHORT[m],income:txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0),expense:txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0)});
+    const txs=transactions.filter(t=>txInMonth(t,y,m)&&forActiveMember(t));
+    points.push({label:SHORT[m],
+      income:txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0),
+      expense:txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0),
+      savings:txs.filter(t=>t.type==='savings').reduce((s,t)=>s+savAmt(t),0)});
   }
   const ctx=document.getElementById('trend-chart').getContext('2d');
   if(trendChart)trendChart.destroy();
@@ -721,7 +814,8 @@ function renderTrend(){
     type:'bar',
     data:{labels:points.map(p=>p.label),datasets:[
       {label:'Income',data:points.map(p=>p.income),backgroundColor:'#34c75988',borderColor:'#34c759',borderWidth:1.5,borderRadius:4},
-      {label:'Expenses',data:points.map(p=>p.expense),backgroundColor:'#ff3b3088',borderColor:'#ff3b30',borderWidth:1.5,borderRadius:4}
+      {label:'Expenses',data:points.map(p=>p.expense),backgroundColor:'#ff3b3088',borderColor:'#ff3b30',borderWidth:1.5,borderRadius:4},
+      {label:'Savings',data:points.map(p=>p.savings),backgroundColor:'#5856d688',borderColor:'#5856d6',borderWidth:1.5,borderRadius:4}
     ]},
     options:{responsive:true,maintainAspectRatio:true,
       plugins:{legend:{labels:{font:{size:11},boxWidth:12,padding:10}}},
@@ -771,7 +865,7 @@ function importData(event){
 function init(){
   const now=new Date();
   viewYear=now.getFullYear();viewMonth=now.getMonth();
-  const today=now.toISOString().split('T')[0];
+  const today=localDateStr(now);
   document.getElementById('d-inp-date').value=today;
   document.getElementById('m-inp-date').value=today;
   selectedTxMemberId=members.length?members[0].id:'household';
