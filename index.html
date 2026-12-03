@@ -654,6 +654,7 @@ function render(){
     const maxExp=rows[0]?.exp||1;
     document.getElementById('mb-rows').innerHTML=rows.map(m=>`
       <div class="mb-row">
+        <div class="mb-avatar" style="background:${m.color}">${memberInitial(m.name)}</div>
         <div class="mb-name">${m.name}</div>
         <div class="mb-bar-bg"><div class="mb-bar" style="width:${(m.exp/maxExp*100).toFixed(1)}%;background:${m.color}"></div></div>
         <div class="mb-val">${fmt(m.exp)}</div>
@@ -675,7 +676,7 @@ function render(){
         <div class="tx-info">
           <div class="tx-desc">${t.desc||t.cat}</div>
           <div class="tx-meta">
-            ${showBadge?`<span class="tx-member-badge" style="background:${mColor}">${memberInitial(mName)} ${mName}</span>`:''}
+            ${showBadge?`<span class="tx-member-badge" style="background:${mColor}">${mName}</span>`:''}
             ${t.cat} · ${new Date(t.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}
           </div>
         </div>
